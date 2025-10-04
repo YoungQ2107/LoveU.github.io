@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Anh yêu em 💖</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #ffb6c1;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Segoe UI', sans-serif;
+      position: relative;
+    }
+
+    .heart {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 200px;
+      height: 180px;
+      background-color: #ff69b4;
+      transform: translate(-50%, -50%) rotate(-45deg);
+      animation: heartbeat 1s infinite;
+      box-shadow: 0 0 30px rgba(255, 105, 180, 0.6);
+      z-index: 2;
+    }
+
+    .heart::before,
+    .heart::after {
+      content: "";
+      position: absolute;
+      width: 200px;
+      height: 180px;
+      background-color: #ff69b4;
+      border-radius: 50%;
+    }
+
+    .heart::before {
+      top: -100px;
+      left: 0;
+    }
+
+    .heart::after {
+      left: 100px;
+      top: 0;
+    }
+
+    .text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(45deg);
+      color: white;
+      font-size: 20px;
+      font-weight: bold;
+      text-shadow: 1px 1px 3px #00000060;
+      white-space: nowrap;
+      z-index: 3;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% {
+        transform: translate(-50%, -50%) rotate(-45deg) scale(1);
+      }
+      50% {
+        transform: translate(-50%, -50%) rotate(-45deg) scale(1.1);
+      }
+    }
+
+    /* Trái tim rơi */
+    .falling-heart {
+      position: absolute;
+      color: #ff1493;
+      animation: fall 6s linear infinite;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    @keyframes fall {
+      0% {
+        transform: translateY(-10vh) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(110vh) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    /* Pháo hoa canvas */
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireworks"></canvas>
+
+  <div class="heart">
+    <div class="text">Anh yêu em</div>
+  </div>
+
+  <script>
+    // Tạo hiệu ứng trái tim rơi nhiều hơn và to hơn
+    function createFallingHeart() {
+      const heart = document.createElement('div');
+      heart.classList.add('falling-heart');
+      heart.innerHTML = '💖';
+
+      heart.style.left = Math.random() * 100 + 'vw';
+      heart.style.top = '-5vh';
+      heart.style.fontSize = (Math.random() * 20 + 20) + 'px'; // To hơn
+
+      document.body.appendChild(heart);
+
+      setTimeout(() => {
+        heart.remove();
+      }, 6000);
+    }
+
+    // Rơi nhiều hơn (mỗi 100ms tạo 1 trái tim)
+    setInterval(() => {
+      for (let i = 0; i < 3; i++) createFallingHeart(); // mỗi lần tạo 3 trái tim
+    }, 100);
+
+    // Hiệu ứng pháo hoa nâng cấp
+    const canvas = document.getElementById('fireworks');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let fireworks = [];
+
+    function random(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function createFirework() {
+      const firework = {
+        x: random(0, canvas.width),
+        y: canvas.height,
+        targetY: random(canvas.height / 4, canvas.height / 2),
+        speed: random(5, 9),
+        particles: [],
+        exploded: false,
+        color: `hsl(${Math.floor(random(0, 360))}, 100%, 70%)`
+      };
+      fireworks.push(firework);
+    }
+
+    function explode(firework) {
+      const particleCount = 50; // nhiều hơn
+      for (let i = 0; i < particleCount; i++) {
+        const angle = (Math.PI * 2 * i) / particleCount;
+        const speed = random(2, 6);
+        firework.particles.push({
+          x: firework.x,
+          y: firework.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          color: firework.color
+        });
+      }
+    }
+
+    function updateFireworks() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      fireworks.forEach((fw, i) => {
+        if (!fw.exploded) {
+          fw.y -= fw.speed;
+          ctx.beginPath();
+          ctx.arc(fw.x, fw.y, 3, 0, Math.PI * 2);
+          ctx.fillStyle = fw.color;
+          ctx.fill();
+
+          if (fw.y <= fw.targetY) {
+            fw.exploded = true;
+            explode(fw);
+          }
+        } else {
+          fw.particles.forEach((p, j) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.alpha -= 0.015;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = p.color.replace('70%', `${p.alpha * 100}%`);
+            ctx.fill();
+          });
+
+          fw.particles = fw.particles.filter(p => p.alpha > 0);
+          if (fw.particles.length === 0) {
+            fireworks.splice(i, 1);
+          }
+        }
+      });
+    }
+
+    setInterval(() => {
+      for (let i = 0; i < 3; i++) createFirework(); // nhiều pháo hoa hơn
+    }, 800);
+
+    function animate() {
+      updateFireworks();
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+  </script>
+</body>
+</html>
